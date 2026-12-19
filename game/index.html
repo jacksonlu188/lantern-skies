@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2755%27 r=%2734%27 fill=%27%23ffc65c%27/%3E%3C/svg%3E">
+<title>Lantern Skies · 灯屿信使 — a courier flight game</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%;overflow:hidden;background:#10182b;
+    font-family:Georgia,'Times New Roman',serif;color:#fff6e0}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .hidden{display:none!important}
+  /* ---------- menu ---------- */
+  #menu{position:fixed;inset:0;z-index:20}
+  #menuBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #menuShade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,16,34,.78),rgba(10,16,34,.42) 52%,rgba(10,16,34,.05) 78%)}
+  #menuInner{position:absolute;left:4.5vw;top:5vh;width:min(560px,92vw);max-height:92vh;overflow:auto;
+    scrollbar-width:thin;padding-right:8px}
+  h1{font-size:clamp(40px,6.4vw,74px);margin:0;line-height:.98;letter-spacing:.5px;
+    text-shadow:0 3px 22px rgba(0,0,0,.65)}
+  h1 .zh{display:block;font-size:.42em;color:#ffd98a;letter-spacing:.34em;margin-top:6px}
+  .tagline{font-size:17px;line-height:1.45;color:#ffeec9;text-shadow:0 2px 10px rgba(0,0,0,.8);max-width:480px}
+  .panel{background:rgba(16,24,44,.78);border:1px solid rgba(255,217,138,.45);border-radius:16px;
+    padding:14px 16px;backdrop-filter:blur(6px);box-shadow:0 14px 44px rgba(0,0,0,.45)}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+  button{font-family:inherit;cursor:pointer;border-radius:11px;border:1px solid rgba(255,217,138,.55);
+    background:linear-gradient(180deg,rgba(58,74,104,.92),rgba(30,42,66,.95));color:#fff6e0;
+    padding:11px 13px;font-size:16px;text-align:left;transition:transform .08s,background .15s}
+  button:hover{background:linear-gradient(180deg,rgba(122,84,44,.95),rgba(84,54,28,.95));transform:translateY(-1px)}
+  button small{display:block;font-size:12.5px;color:#ffd98a;margin-top:2px;line-height:1.3}
+  button.primary{background:linear-gradient(180deg,#e8913a,#c05a24);border-color:#ffd98a;font-weight:700}
+  button:disabled{opacity:.45;cursor:default;transform:none}
+  .rowbtns{display:flex;gap:9px;flex-wrap:wrap}.rowbtns button{text-align:center;flex:1}
+  #profileBar{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;color:#ffe9b0}
+  #profileBar b{color:#fff}
+  .list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .card{display:flex;justify-content:space-between;gap:12px;align-items:center;
+    background:rgba(255,246,224,.07);border:1px solid rgba(255,217,138,.28);border-radius:12px;padding:10px 13px}
+  .card h3{margin:0 0 3px;font-size:17px}.card p{margin:0;font-size:13.5px;color:#e8dcbc;line-height:1.4}
+  .stars{color:#ffc65c;letter-spacing:2px;white-space:nowrap}
+  .locked{opacity:.5}
+  h2{margin:4px 0 8px;font-size:27px;color:#ffd98a}
+  select,input[type=range]{accent-color:#e8913a}
+  select{background:#22304d;color:#fff6e0;border:1px solid #ffd98a;border-radius:8px;padding:6px 8px;font-family:inherit;font-size:15px}
+  label.set{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:7px 0;font-size:15.5px}
+  kbd{background:#fff6e0;color:#22304d;border-radius:5px;padding:1px 7px;font-family:ui-monospace,monospace;
+    font-size:13px;font-weight:700;box-shadow:0 2px 0 #b8a888}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;font-size:15px;align-items:center}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+  .hudBox{position:absolute;background:rgba(12,20,38,.66);border:1px solid rgba(255,217,138,.5);
+    border-radius:13px;padding:9px 13px;backdrop-filter:blur(4px)}
+  #objective{top:16px;left:50%;transform:translateX(-50%);text-align:center;min-width:320px;max-width:92vw}
+  #objective .objLabel{font-size:19px;font-weight:700;color:#ffe9b0}
+  #objective .objSub{font-size:13.5px;color:#cfe0f2;margin-top:2px}
+  #compass{top:16px;left:16px;text-align:center}
+  #compass .hdg{font-size:24px;font-weight:800;color:#ffd98a}
+  #compass .tape{font-size:13px;letter-spacing:3px;color:#cfe0f2}
+  #instruments{left:16px;bottom:16px;display:grid;grid-template-columns:repeat(3,auto);gap:4px 20px}
+  .inst .v{font-size:25px;font-weight:800;line-height:1}
+  .inst .k{font-size:11px;letter-spacing:1.6px;color:#ffd98a}
+  .inst.warn .v{color:#ff7a5c}
+  #bars{right:16px;bottom:16px;width:218px}
+  .barRow{margin:6px 0}.barRow .k{font-size:11.5px;letter-spacing:1.4px;color:#ffd98a;display:flex;justify-content:space-between}
+  .bar{height:10px;background:rgba(255,255,255,.16);border-radius:6px;overflow:hidden;margin-top:3px}
+  .bar i{display:block;height:100%;border-radius:6px;transition:width .18s}
+  #scoreBox{top:16px;right:16px;text-align:right}
+  #scoreBox .score{font-size:27px;font-weight:800;color:#ffd98a;line-height:1}
+  #scoreBox .combo{font-size:15px;color:#ffb37a;font-weight:700}
+  #scoreBox .timer{font-size:15px;color:#cfe0f2}
+  #minimapWrap{right:16px;top:118px;padding:6px}
+  #minimap{display:block;border-radius:9px}
+  #marker{position:absolute;transform:translate(-50%,-50%);text-align:center;color:#ffc65c;
+    font-weight:800;text-shadow:0 2px 8px #000;font-size:15px;pointer-events:none}
+  #marker .arrow{font-size:27px;line-height:.8;display:block}
+  #toast{position:absolute;left:50%;top:24%;transform:translateX(-50%);text-align:center;
+    font-size:31px;font-weight:800;color:#ffe9b0;text-shadow:0 3px 16px rgba(0,0,0,.75);opacity:0;transition:opacity .25s}
+  #toast small{display:block;font-size:16px;color:#fff}
+  #warning{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);font-size:23px;font-weight:800;
+    color:#ff8a6a;text-shadow:0 2px 12px #000;letter-spacing:2px}
+  #touch{position:fixed;inset:auto 0 0 0;z-index:12;display:none;justify-content:space-between;padding:0 14px 92px;pointer-events:none}
+  #touch button{pointer-events:auto;width:64px;height:64px;border-radius:50%;font-size:24px;text-align:center;padding:0;
+    background:rgba(20,32,54,.6)}
+  .touchGroup{display:flex;gap:10px}
+  @media (pointer:coarse){ #touch.on{display:flex} #minimapWrap{display:none} }
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+    background:rgba(8,12,26,.62);backdrop-filter:blur(3px)}
+  .sheet{width:min(620px,94vw);max-height:92vh;overflow:auto}
+  .sheet .bigStars{font-size:46px;color:#ffc65c;letter-spacing:8px;text-align:center}
+  .statGrid{display:grid;grid-template-columns:1fr auto;gap:7px 20px;font-size:16.5px;margin:12px 0}
+  .statGrid b{text-align:right;color:#ffd98a}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Lantern Skies flight game canvas"></canvas>
+<div id="status" role="status" aria-live="polite"></div>
+
+<div id="hud" class="hidden">
+  <div class="hudBox" id="compass"><div class="hdg" id="hdgVal">000° N</div><div class="tape" id="hdgTape">W · N · E</div></div>
+  <div class="hudBox" id="objective"><div class="objLabel" id="objLabel">—</div><div class="objSub" id="objSub"></div></div>
+  <div class="hudBox" id="scoreBox"><div class="score" id="scoreVal">0</div><div class="combo" id="comboVal"></div><div class="timer" id="timerVal"></div></div>
+  <div class="hudBox" id="minimapWrap"><canvas id="minimap" width="176" height="176"></canvas></div>
+  <div class="hudBox" id="instruments">
+    <div class="inst" id="instSpd"><div class="v" id="spdVal">0</div><div class="k">SPEED km/h</div></div>
+    <div class="inst" id="instAlt"><div class="v" id="altVal">0</div><div class="k">ALTITUDE m</div></div>
+    <div class="inst"><div class="v" id="vsVal">0</div><div class="k">CLIMB m/s</div></div>
+    <div class="inst"><div class="v" id="thrVal">0%</div><div class="k">THROTTLE</div></div>
+    <div class="inst"><div class="v" id="gearVal">DOWN</div><div class="k">GEAR · FLAPS</div></div>
+    <div class="inst"><div class="v" id="windVal">0</div><div class="k">WIND m/s</div></div>
+  </div>
+  <div class="hudBox" id="bars">
+    <div class="barRow"><div class="k"><span>LANTERN OIL</span><span id="fuelNum"></span></div>
+      <div class="bar"><i id="fuelBar" style="background:linear-gradient(90deg,#e87a3a,#ffc65c)"></i></div></div>
+    <div class="barRow"><div class="k"><span>HULL</span><span id="hullNum"></span></div>
+      <div class="bar"><i id="hullBar" style="background:linear-gradient(90deg,#2e9e6b,#7ee787)"></i></div></div>
+    <div class="barRow"><div class="k"><span>CARGO</span><span id="cargoNum"></span></div>
+      <div class="bar"><i id="cargoBar" style="background:linear-gradient(90deg,#8a6bff,#c9b8ff)"></i></div></div>
+  </div>
+  <div id="marker" class="hidden"><span class="arrow">◆</span><span id="markerDist"></span></div>
+  <div id="toast"></div>
+  <div id="warning" class="hidden"></div>
+</div>
+
+<div id="touch">
+  <div class="touchGroup"><button data-k="left" aria-label="Bank left">◀</button><button data-k="right" aria-label="Bank right">▶</button></div>
+  <div class="touchGroup"><button data-k="down" aria-label="Sink">▼</button><button data-k="up" aria-label="Climb">▲</button><button data-k="thr" aria-label="Throttle">⚙</button></div>
+</div>
+
+<div id="menu">
+  <img id="menuBg" src="art/hero.jpg" alt="">
+  <div id="menuShade"></div>
+  <div id="menuInner">
+    <h1>Lantern Skies<span class="zh">灯 屿 信 使</span></h1>
+    <p class="tagline">You are the courier of Aurel Bay. Thread golden rings, drop parcels,
+      ride thermals and land by lantern light — eight missions, storm posts and festival nights.</p>
+    <div class="panel">
+      <div id="profileBar"></div>
+      <div class="modes">
+        <button class="primary" id="btnCampaign">✦ Campaign<small>8 story missions · dawn to festival night</small></button>
+        <button id="btnFree">Free Flight<small>Pick your hour &amp; weather, explore the bay</small></button>
+        <button id="btnRace">Ring Race<small>12 rings against the clock</small></button>
+        <button id="btnDaily">Daily Route<small>One seeded route for everyone, today</small></button>
+        <button id="btnStorm">Storm Endless<small>Survive the squall, chase oil &amp; stamps</small></button>
+        <button id="btnHangar">Hangar &amp; Upgrades<small>Skins, brass engine, long wings…</small></button>
+      </div>
+      <div class="rowbtns">
+        <button id="btnAch">🏆 Achievements</button>
+        <button id="btnCodex">🗺 Bay Guide</button>
+        <button id="btnHelp">? How to fly</button>
+        <button id="btnSettings">⚙ Settings</button>
+      </div>
+      <div id="menuPage"></div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" class="overlay hidden"><div class="panel sheet" id="overlaySheet"></div></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
